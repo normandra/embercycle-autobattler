@@ -43,10 +43,8 @@ const ACT_BOSS_PORTRAIT = Object.freeze({
 export function renderAppHtml(state) {
   const { run, ui } = state;
   const showHud = run.phase !== 'title' && run.hero;
-  const isCampfire = run.phase === 'campfire';
 
   return `
-    ${run.phase !== 'combat' ? `<canvas id="ambient-bg-canvas" class="ambient-bg-canvas" ${isCampfire ? 'data-campfire="1"' : ''}></canvas>` : ''}
     ${showHud ? renderHud(run, ui) : ''}
     <main class="world-stage">
       ${renderPhase(run, ui)}
@@ -317,7 +315,6 @@ function renderMap(run, ui) {
 export function renderCombatShell(run, ui) {
   return `
     <section class="combat-world">
-      <canvas id="combat-canvas" class="combat-canvas-full"></canvas>
       <div id="combat-tray-root" class="combat-floating-hud">
         ${renderCombatTrayInner(run, ui)}
       </div>

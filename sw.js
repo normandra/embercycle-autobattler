@@ -1,9 +1,10 @@
-const CACHE_NAME = 'embercycle-v12';
+const CACHE_NAME = 'embercycle-v14';
 
 const PRECACHE_URLS = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './vendor/phaser.min.js',
   './src/main.js',
   './src/config/balance.js',
   './src/engine/rng.js',
@@ -12,10 +13,10 @@ const PRECACHE_URLS = [
   './src/engine/mapGen.js',
   './src/engine/runState.js',
   './src/audio/sfx.js',
+  './src/game/phaserEngine.js',
   './src/ui/styles.css',
   './src/ui/icons.js',
   './src/ui/burnFxCanvas.js',
-  './src/ui/combatCanvas.js',
   './src/ui/cardView.js',
   './src/ui/renderer.js',
   './assets/icons/icon-192.png',
@@ -64,7 +65,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   const url = new URL(request.url);
-  const isMedia = url.pathname.includes('/assets/');
+  const isMedia = url.pathname.includes('/assets/') || url.pathname.includes('/vendor/');
 
   if (isMedia) {
     event.respondWith(

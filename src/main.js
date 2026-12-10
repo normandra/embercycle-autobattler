@@ -1,11 +1,12 @@
 import { sfx } from './audio/sfx.js';
 import { RunState } from './engine/runState.js';
+import { PhaserGameHost } from './game/phaserEngine.js';
 import { BurnFxOverlay } from './ui/burnFxCanvas.js';
-import { AmbientEmberCanvas, CombatCanvas } from './ui/combatCanvas.js';
 import { renderAppHtml, renderCombatTrayInner } from './ui/renderer.js';
 
 const root = document.getElementById('app');
 const burnFx = new BurnFxOverlay(document.getElementById('burn-fx-canvas'));
+const phaser = new PhaserGameHost(document.getElementById('phaser-stage'));
 const run = new RunState();
 
 const isReviewMode = new URLSearchParams(window.location.search).get('review') === '1';
@@ -29,77 +30,51 @@ let deferredInstallPrompt = null;
 let combatTimer = null;
 let toastTimer = null;
 let dragFromIdx = null;
-let combatCanvas = null;
-let ambientCanvas = null;
-
-function destroyCanvases() {
-  if (combatCanvas) {
-    combatCanvas.destroy();
-    combatCanvas = null;
-  }
-  if (ambientCanvas) {
-    ambientCanvas.destroy();
-    ambientCanvas = null;
-  }
-}
 
 function showToast(msg) {
   ui.toast = msg;
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     ui.toast = null;
-    render({ preserveCombatCanvas: run.phase === 'combat' });
+    render({ preserveCombatStage: run.phase === 'combat' });
   }, 1800);
-  render({ preserveCombatCanvas: run.phase === 'combat' });
+  render({ preserveCombatStage: run.phase === 'combat' });
 }
 
 function render(options = {}) {
-  const { preserveCombatCanvas = false } = options;
+  const { preserveCombatStage = false } = options;
+  const inCombat = run.phase === 'combat' && Boolean(run.combat);
+  document.body.classList.toggle('in-combat', inCombat);
 
-  // Keep the 60fps combat canvas alive across ticks & modal/tray updates!
-  if (preserveCombatCanvas && run.phase === 'combat' && combatCanvas && document.getElementById('combat-canvas')) {
+  if (preserveCombatStage && inCombat && document.getElementById('combat-tray-root')) {
     const trayRoot = document.getElementById('combat-tray-root');
-    if (trayRoot) {
-      trayRoot.innerHTML = renderCombatTrayInner(run, ui);
+    trayRoot.innerHTML = renderCombatTrayInner(run, ui);
+    const hpEl = document.getElementById('hud-hp');
+    if (hpEl) {
+      hpEl.lastChild.textContent = ` ${run.combat.hero.hp}/${run.combat.hero.maxHp}`;
     }
-    if (run.combat) {
-      const hpEl = document.getElementById('hud-hp');
-      if (hpEl) {
-        hpEl.lastChild.textContent = ` ${run.combat.hero.hp}/${run.combat.hero.maxHp}`;
-      }
-    }
-    combatCanvas.sync(run.combat);
+    phaser.syncCombat(run.combat);
     burnFx.refresh();
     const castingCard = root.querySelector('.game-card.is-casting');
     if (castingCard) burnFx.burstAround(castingCard, 8);
     return;
   }
 
-  destroyCanvases();
   root.innerHTML = renderAppHtml({ run, ui });
   wireDragAndDrop();
   burnFx.refresh();
 
-  if (run.phase === 'combat' && run.combat) {
-    const canvasEl = document.getElementById('combat-canvas');
-    if (canvasEl) {
-      combatCanvas = new CombatCanvas(canvasEl, {
-        onSelectEnemy: (uid) => {
-          if (run.combat && run.combat.setFocusTarget(uid)) {
-            sfx.playClick();
-            combatCanvas.sync(run.combat);
-          }
-        },
-      });
-      combatCanvas.sync(run.combat);
-    }
+  if (inCombat) {
+    phaser.enterCombat(run.combat, {
+      onSelectEnemy: (uid) => {
+        if (run.combat && run.combat.setFocusTarget(uid)) {
+          sfx.playClick();
+          phaser.syncCombat(run.combat);
+        }
+      },
+    });
   } else {
-    const ambEl = document.getElementById('ambient-bg-canvas');
-    if (ambEl) {
-      ambientCanvas = new AmbientEmberCanvas(ambEl, {
-        campfire: ambEl.dataset.campfire === '1',
-      });
-    }
+    phaser.setWorldPhase(run.phase);
   }
 }
 
@@ -123,9 +98,7 @@ function attachCombatEventListener() {
   ui.castingUid = null;
 
   run.combat.onEvent = (evt) => {
-    if (combatCanvas) {
-      combatCanvas.playEffect(evt);
-    }
+    phaser.playCombatEvent(evt);
     if (evt.type === 'card_cast') {
       ui.castingUid = evt.uid;
       if (evt.archetype === 'fury') sfx.playSlash();
@@ -161,7 +134,7 @@ function scheduleNextCombatTick() {
   combatTimer = setTimeout(() => {
     if (run.phase !== 'combat' || !run.combat || ui.paused) return;
     const res = run.combat.step();
-    render({ preserveCombatCanvas: true });
+    render({ preserveCombatStage: true });
 
     if (res.done) {
       clearCombatLoop();
@@ -275,19 +248,19 @@ root.addEventListener('click', (e) => {
     case 'toggle-pause':
       ui.paused = !ui.paused;
       sfx.playClick();
-      render({ preserveCombatCanvas: true });
+      render({ preserveCombatStage: true });
       if (!ui.paused) scheduleNextCombatTick();
       break;
 
     case 'set-speed':
       ui.speed = Number(btn.dataset.speed) || 1;
       sfx.playClick();
-      render({ preserveCombatCanvas: true });
+      render({ preserveCombatStage: true });
       break;
 
     case 'trigger-overclock':
       if (run.combat && run.combat.triggerOverclock()) {
-        render({ preserveCombatCanvas: true });
+        render({ preserveCombatStage: true });
       }
       break;
 
@@ -423,7 +396,7 @@ root.addEventListener('click', (e) => {
     case 'open-deck':
       sfx.playClick();
       ui.deckModalOpen = true;
-      render();
+      render({ preserveCombatStage: run.phase === 'combat' && !ui.deckModalOpen });
       break;
 
     case 'close-deck-backdrop':
@@ -492,11 +465,11 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'Space') {
       e.preventDefault();
       if (run.combat && run.combat.triggerOverclock()) {
-        render({ preserveCombatCanvas: true });
+        render({ preserveCombatStage: true });
       }
     } else if (e.key === 'p' || e.key === 'P') {
       ui.paused = !ui.paused;
-      render({ preserveCombatCanvas: true });
+      render({ preserveCombatStage: true });
       if (!ui.paused) scheduleNextCombatTick();
     }
   }

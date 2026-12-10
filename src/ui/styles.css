@@ -87,14 +87,36 @@ button:disabled {
   }
 }
 
+.phaser-stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  z-index: 1;
+}
+
 .app-shell {
   position: relative;
+  z-index: 5;
   width: 100%;
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+body.in-combat .app-shell,
+body.in-combat .world-stage,
+body.in-combat .combat-world {
+  pointer-events: none;
+}
+
+body.in-combat .sts-topbar,
+body.in-combat .relic-shelf,
+body.in-combat .combat-floating-hud > *,
+body.in-combat .modal-backdrop {
+  pointer-events: auto;
 }
 
 .ambient-bg-canvas {
@@ -1845,9 +1867,9 @@ button:disabled {
     gap: 4px;
     min-width: 0;
   }
-  .painted-orb { width: 46px; height: 46px; flex-shrink: 0; }
-  .orb-readout strong { font-size: 0.82rem; }
-  .orb-readout span { font-size: 0.42rem; }
+  .painted-orb { width: 48px; height: 48px; flex-shrink: 0; }
+  .orb-readout strong { font-size: 0.8rem; }
+  .orb-readout span { font-size: 0.36rem; letter-spacing: 0.02em; }
   .sts-pile-badge { padding: 3px 7px; font-size: 0.64rem; white-space: nowrap; }
   .floating-speed-strip { padding: 2px 4px; gap: 1px; }
   .mini-ctrl { padding: 3px 4px; font-size: 0.64rem; }

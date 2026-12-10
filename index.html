@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#140e1c" />
-  <meta name="description" content="Embercycle: A Slay the Spire 2 inspired roguelike auto-deckbuilder PWA." />
+  <meta name="description" content="Embercycle: A Slay the Spire 2 inspired roguelike auto-deckbuilder powered by Phaser 3." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="icon" type="image/png" href="./assets/icons/icon-192.png" />
@@ -20,6 +20,7 @@
   <title>Embercycle — Roguelike Auto-Deckbuilder</title>
 </head>
 <body>
+  <div id="phaser-stage" class="phaser-stage" aria-hidden="true"></div>
   <div id="app" class="app-shell">
     <div class="boot-splash">
       <div class="boot-emblem"></div>
@@ -27,6 +28,7 @@
     </div>
   </div>
   <canvas id="burn-fx-canvas" class="burn-fx-canvas" aria-hidden="true"></canvas>
+  <script src="./vendor/phaser.min.js"></script>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

@@ -31,15 +31,18 @@ assert(ANCIENT_BLESSINGS.length === 3, 'Expected 3 blessings');
 assert(EVENTS.length === 6, 'Expected 6 events');
 assert(STARTER_DECK.length === 8, 'Expected 8 starter cards');
 
+const uniqueCardArts = new Set();
 for (const c of cardList) {
   assert(c.name && c.archetype && c.rarity && typeof c.cost === 'number', `Invalid card ${c.id}`);
   assert(c.upgraded && typeof c.upgraded === 'object', `Missing upgraded stats on ${c.id}`);
   const inst = createCardInstance(c.id, `t_${c.id}`, { upgraded: true, enchantment: 'blazing' });
   const comp = compileCard(inst, { strength: 2, weak: 0, relics: ['pyre_heart'] });
+  uniqueCardArts.add(comp.art);
   const desc = describeCard(comp);
   assert(desc.includes('Blazing:'), `Description missing enchantment text for ${c.id}`);
   assert(!Number.isNaN(comp.damage) && !Number.isNaN(comp.block), `NaN stats on ${c.id}`);
 }
+assert(uniqueCardArts.size === 28, `Expected 28 unique card artworks, got ${uniqueCardArts.size}`);
 
 for (const enemy of Object.values(ENEMIES)) {
   assert(enemy.maxHp > 0 && enemy.intents.length >= 3, `Invalid enemy ${enemy.id}`);
