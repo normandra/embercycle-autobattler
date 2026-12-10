@@ -509,11 +509,11 @@ export class CombatCanvas {
   _drawCombatants(ctx, w, h, timeSec) {
     const hero = this.combat.hero;
     const isNarrow = w < 700;
-    const spriteSize = isNarrow ? Math.min(104, w * 0.25) : Math.min(230, h * 0.36);
+    const spriteSize = isNarrow ? Math.min(96, w * 0.24) : Math.min(230, h * 0.36);
 
     // Hero stands left-center above the floating card fan
     const hx = w * (isNarrow ? 0.2 : 0.25) + this.heroAnim.lunge * 44 - this.heroAnim.recoil * 20;
-    const hy = h * (isNarrow ? 0.28 : 0.46) + Math.sin(timeSec * 2.3) * 4;
+    const hy = h * (isNarrow ? 0.25 : 0.46) + Math.sin(timeSec * 2.3) * 4;
 
     this._drawShadow(ctx, hx, hy + spriteSize * 0.44, spriteSize * 0.4);
     if (hero.block > 0 || this.heroAnim.shieldGlow > 0) {
@@ -563,7 +563,7 @@ export class CombatCanvas {
       const baseEx = zoneLeft + spacing * (idx + 0.5);
       const eSize = (e.isBoss ? 1.18 : count > 1 ? (isNarrow ? 0.78 : 0.84) : 1.02) * spriteSize;
       const ex = baseEx - anim.lunge * 44 + anim.recoil * 20;
-      const ey = h * (isNarrow ? 0.27 : 0.45) + Math.sin(timeSec * 2.1 + idx * 1.4) * 4;
+      const ey = h * (isNarrow ? 0.24 : 0.45) + Math.sin(timeSec * 2.1 + idx * 1.4) * 4;
 
       this.enemyHitBoxes.push({
         uid: e.uid,

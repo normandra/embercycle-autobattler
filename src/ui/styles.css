@@ -26,13 +26,18 @@ html, body {
   margin: 0;
   padding: 0;
   width: 100%;
-  min-height: 100dvh;
+  height: 100dvh;
+  max-height: 100dvh;
   background: var(--bg-deep);
   color: var(--text-main);
   font-family: var(--font-ui);
   line-height: 1.38;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .svg-icon {
@@ -84,7 +89,10 @@ button:disabled {
 
 .app-shell {
   position: relative;
-  min-height: 100dvh;
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
@@ -111,7 +119,9 @@ button:disabled {
   position: relative;
   flex: 1;
   width: 100%;
-  min-height: 100dvh;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
 }
 
 /* === SMOLDERING TOP SCROLL BAR + HANGING RELICS === */
@@ -792,6 +802,7 @@ button:disabled {
   padding: 0 16px;
   display: grid;
   grid-template-columns: auto 1fr auto;
+  grid-template-areas: "left cards right";
   align-items: end;
   gap: 12px;
   pointer-events: none;
@@ -801,7 +812,16 @@ button:disabled {
   pointer-events: auto;
 }
 
-.floating-left-orbs, .floating-right-orbs {
+.floating-left-orbs {
+  grid-area: left;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.floating-right-orbs {
+  grid-area: right;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -932,6 +952,7 @@ button:disabled {
 }
 
 .floating-hand-fan {
+  grid-area: cards;
   display: flex;
   flex-wrap: nowrap;
   justify-content: center;
@@ -1710,52 +1731,329 @@ button:disabled {
   animation: emberEdgePulse 2.8s ease-in-out infinite;
 }
 
-/* === MOBILE RESPONSIVE === */
+/* === MOBILE FIXED-VIEWPORT RESPONSIVE (ZERO PAGE SCROLL) === */
 @media (max-width: 820px) {
-  .neow-stage { flex-direction: column-reverse; }
-  .neow-hero-side { display: none; }
-  .neow-choices-bar, .loot-cards-fan, .rug-cards-row, .event-folio {
-    grid-template-columns: 1fr;
+  .sts-topbar {
+    flex-wrap: nowrap;
+    min-height: calc(42px + var(--safe-top));
+    padding: var(--safe-top) 8px 4px;
+    gap: 4px;
   }
-  .rug-tokens-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .topbar-left, .topbar-right {
+    flex-wrap: nowrap;
+    gap: 6px;
   }
-  .combat-floating-hud {
-    grid-template-columns: 1fr;
+  .topbar-hero strong { display: none; }
+  .hud-stat { font-size: 0.78rem; gap: 3px; }
+  .hud-stat.floor { font-size: 0.72rem; }
+  .forge-icon-btn { width: 30px; height: 30px; }
+  .relic-shelf {
+    top: calc(46px + var(--safe-top));
+    left: 8px;
+    gap: 5px;
+  }
+  .relic-medallion { width: 26px; height: 26px; }
+
+  /* 1. Title Screen */
+  .sts-title-world {
+    height: 100dvh;
+    padding: calc(20px + var(--safe-top)) 16px calc(14px + var(--safe-bottom));
+  }
+  .sts-title-sky { margin-top: 2vh; }
+  .title-crest-seal { width: 60px; height: 60px; margin-bottom: 6px; }
+  .sts-title-menu { margin: auto 0 10px; gap: 8px; }
+  .sts-menu-item { padding: 9px 44px 9px 14px; font-size: 1.15rem; }
+
+  /* 2. Floor 0 Ember Ancient */
+  .neow-world {
+    height: 100dvh;
+    overflow: hidden;
+    padding: calc(48px + var(--safe-top)) 10px calc(10px + var(--safe-bottom));
     gap: 8px;
-    bottom: calc(8px + var(--safe-bottom));
   }
-  .floating-left-orbs, .floating-right-orbs {
+  .neow-stage {
+    flex: 1;
+    min-height: 0;
+    flex-direction: column-reverse;
+    justify-content: center;
+    gap: 6px;
+  }
+  .neow-hero-side { display: none; }
+  .neow-npc-side { align-items: center; gap: 6px; }
+  .ancient-npc { width: clamp(104px, 21dvh, 170px); }
+  .rpg-speech-bubble {
+    max-width: 94vw;
+    padding: 8px 12px;
+    font-size: 0.9rem;
+    line-height: 1.25;
+  }
+  .rpg-speech-bubble.tail-right::after,
+  .rpg-speech-bubble.tail-left::before { display: none; }
+  .neow-choices-bar {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .iron-choice-slab { padding: 7px 10px; gap: 10px; }
+  .slab-art { width: 52px; height: 42px; }
+  .slab-text strong { font-size: 0.86rem; }
+  .slab-text span { font-size: 0.76rem; line-height: 1.2; }
+
+  /* 3. Parchment Spire Map */
+  .map-world {
+    height: 100dvh;
+    overflow: hidden;
+    padding: calc(74px + var(--safe-top)) 8px calc(10px + var(--safe-bottom));
+  }
+  .parchment-scroll {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .scroll-roller { padding: 7px 14px; gap: 6px; }
+  .scroll-caption { display: none; }
+  .act-tab { font-size: 0.68rem; padding: 4px 7px; }
+  .parchment-sheet {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+    margin: 0 6px;
+  }
+  .parchment-icon { width: 34px; height: 34px; }
+  .parchment-boss-seal { width: 48px; height: 48px; }
+  .parchment-node-tag { font-size: 0.66rem; }
+  .parchment-legend { font-size: 0.64rem; gap: 6px; padding: 2px 8px; }
+
+  /* 4. Full-Screen Fixed Combat */
+  .combat-floating-hud {
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+    grid-template-areas:
+      "left right"
+      "cards cards";
+    gap: 8px 4px;
+    padding: 0 6px;
+    bottom: calc(6px + var(--safe-bottom));
+  }
+  .floating-left-orbs {
     flex-direction: row;
-    justify-content: space-between;
+    justify-content: flex-start;
+    gap: 5px;
+    min-width: 0;
   }
-  .painted-orb {
-    width: 64px;
-    height: 64px;
+  .floating-right-orbs {
+    flex-direction: row-reverse;
+    justify-content: flex-start;
+    gap: 4px;
+    min-width: 0;
   }
+  .painted-orb { width: 46px; height: 46px; flex-shrink: 0; }
+  .orb-readout strong { font-size: 0.82rem; }
+  .orb-readout span { font-size: 0.42rem; }
+  .sts-pile-badge { padding: 3px 7px; font-size: 0.64rem; white-space: nowrap; }
+  .floating-speed-strip { padding: 2px 4px; gap: 1px; }
+  .mini-ctrl { padding: 3px 4px; font-size: 0.64rem; }
+  .mini-auto-oc { font-size: 0.6rem; padding-right: 2px; }
+
   .floating-hand-fan {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    gap: 5px;
     overflow: visible;
   }
   .floating-hand-fan .game-card {
     min-width: 0;
     max-width: none;
     transform: none;
+    padding: 18px 3px 3px;
   }
-  .floating-hand-fan .card-art-wrap {
-    height: 44px;
+  .floating-hand-fan .game-card:hover {
+    transform: translateY(-4px) scale(1.02);
   }
-  .floating-hand-fan .card-desc {
-    font-size: 0.64rem;
-    line-height: 1.2;
+  .floating-hand-fan .game-card.is-casting {
+    transform: translateY(-6px) scale(1.03);
+  }
+  .floating-hand-fan .card-cost-gem {
+    width: 22px;
+    height: 22px;
+    font-size: 0.74rem;
+    top: -6px;
+    left: -5px;
+  }
+  .floating-hand-fan .card-title-ribbon {
+    top: 2px;
+    padding: 2px 6px 2px 17px;
+  }
+  .floating-hand-fan .card-name { font-size: 0.62rem; }
+  .floating-hand-fan .card-art-wrap { height: 34px; }
+  .floating-hand-fan .card-type-jewel { display: none; }
+  .floating-hand-fan .card-body { padding: 4px 4px 3px; gap: 2px; }
+  .floating-hand-fan .card-desc { font-size: 0.6rem; line-height: 1.15; }
+  .floating-hand-fan .card-enchant-tag { font-size: 0.54rem; padding: 0 4px; }
+  .floating-hand-fan .card-status-chip { font-size: 0.56rem; }
+
+  /* 5. Victory Spoils / Card Draft */
+  .loot-world {
+    height: 100dvh;
+    overflow: hidden;
+    padding: calc(50px + var(--safe-top)) 8px calc(10px + var(--safe-bottom));
+    gap: 8px;
+  }
+  .victory-ribbon { padding: 7px 26px; }
+  .victory-ribbon span { font-size: 1.15rem; }
+  .loot-spoils-strip { gap: 10px; }
+  .spoil-token { font-size: 0.88rem; }
+  .spoil-token-img { width: 32px; height: 32px; }
+  .loot-prompt { font-size: 0.9rem; }
+  .loot-cards-fan {
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .loot-cards-fan .game-card { padding: 18px 3px 4px; }
+  .loot-cards-fan .card-art-wrap { height: 44px; }
+  .loot-cards-fan .card-type-jewel { display: none; }
+  .loot-cards-fan .card-body { padding: 5px 4px; }
+  .loot-cards-fan .card-desc { font-size: 0.64rem; line-height: 1.18; }
+  .loot-cards-fan .card-name { font-size: 0.64rem; }
+  .forge-banner-btn { padding: 7px 14px; font-size: 0.78rem; }
+
+  /* 6. Merchant's Rug Shop (3 cards + 4 tokens fit inside 100dvh) */
+  .merchant-world {
+    height: 100dvh;
+    overflow: hidden;
+    padding: calc(48px + var(--safe-top)) 8px calc(8px + var(--safe-bottom));
+    gap: 6px;
+  }
+  .merchant-top-row { gap: 6px; }
+  .merchant-avatar { width: 52px; }
+  .merchant-npc-box { gap: 8px; flex: 1; min-width: 0; }
+  .merchant-npc-box .rpg-speech-bubble { font-size: 0.78rem; padding: 6px 9px; }
+  .merchant-actions-top { gap: 6px; }
+  .merchant-rug-floor {
+    flex: 1;
+    min-height: 0;
+    padding: 10px 8px;
+    gap: 8px;
+    justify-content: space-evenly;
+    border-radius: 14px;
+  }
+  .rug-cards-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .rug-card-pile { gap: 4px; }
+  .rug-card-pile .game-card { padding: 18px 3px 3px; }
+  .rug-card-pile .card-cost-gem { width: 21px; height: 21px; font-size: 0.72rem; top: -6px; left: -5px; }
+  .rug-card-pile .card-title-ribbon { top: 2px; padding: 2px 5px 2px 16px; }
+  .rug-card-pile .card-name { font-size: 0.6rem; }
+  .rug-card-pile .card-art-wrap { height: 36px; }
+  .rug-card-pile .card-type-jewel { display: none; }
+  .rug-card-pile .card-body { padding: 4px 4px; }
+  .rug-card-pile .card-desc { font-size: 0.58rem; line-height: 1.15; }
+  .rug-floating-price { font-size: 0.82rem; }
+
+  .rug-tokens-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .rug-token-item { padding: 2px; gap: 3px; }
+  .rug-token-medallion { width: 48px; height: 48px; }
+  .rug-token-ticket { width: 64px; height: 44px; }
+  .rug-token-name { font-size: 0.68rem; line-height: 1.1; }
+  .rug-token-sub { font-size: 0.58rem; line-height: 1.1; max-width: 14ch; }
+
+  /* 7. Campfire Sanctuary */
+  .campfire-world {
+    height: 100dvh;
+    overflow: hidden;
+    padding: calc(50px + var(--safe-top)) 10px calc(10px + var(--safe-bottom));
+  }
+  .campfire-floating-orbs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    margin: 8px 0;
+  }
+  .campfire-orb-ring { width: 78px; height: 78px; }
+  .campfire-ribbon-label { padding: 4px 10px; }
+  .campfire-ribbon-label strong { font-size: 0.78rem; }
+  .campfire-ribbon-label span { font-size: 0.66rem; }
+  .campfire-hero-sit .vignette-character { width: 120px; }
+
+  /* 8. Storybook Event Folio */
+  .event-world {
+    height: 100dvh;
+    overflow: hidden;
+    padding: calc(50px + var(--safe-top)) 10px calc(10px + var(--safe-bottom));
+  }
+  .event-folio {
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    grid-template-columns: 1fr;
   }
   .event-folio-art {
-    min-height: 160px;
+    height: 112px;
+    min-height: 92px;
+    flex-shrink: 0;
     border-right: none;
     border-bottom: 2px solid #753414;
   }
+  .event-folio-body { padding: 12px; gap: 8px; }
+  .event-folio-body h2 { font-size: 1.15rem; }
+  .event-folio-desc { font-size: 0.92rem; line-height: 1.25; }
+  .event-choices-list { gap: 6px; }
+  .event-strip-btn { padding: 6px 8px; gap: 8px; }
+  .event-strip-thumb { width: 48px; height: 36px; }
+  .event-strip-text strong { font-size: 0.82rem; }
+  .event-strip-text span { font-size: 0.72rem; }
+
+  /* 9. Master Cycle Modal & Card Picker */
+  .modal-sheet {
+    max-height: calc(100dvh - 32px);
+    padding: 12px;
+  }
+  .master-deck-grid, .picker-card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 6px;
+    max-height: calc(100dvh - 150px);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .master-deck-slot .game-card,
+  .picker-card-grid .game-card {
+    padding: 18px 3px 4px;
+  }
+  .master-deck-slot .card-art-wrap,
+  .picker-card-grid .card-art-wrap {
+    height: 40px;
+  }
+  .master-deck-slot .card-type-jewel,
+  .picker-card-grid .card-type-jewel {
+    display: none;
+  }
+  .master-deck-slot .card-name,
+  .picker-card-grid .card-name {
+    font-size: 0.62rem;
+  }
+  .master-deck-slot .card-desc,
+  .picker-card-grid .card-desc {
+    font-size: 0.6rem;
+    line-height: 1.15;
+  }
+}
+
+/* Extra compact height tuning (e.g. 375x667 iPhone SE) */
+@media (max-width: 820px) and (max-height: 700px) {
+  .ancient-npc { width: 96px; }
+  .floating-hand-fan .card-art-wrap { height: 20px; }
+  .floating-hand-fan .game-card { padding: 15px 2px 2px; }
+  .floating-hand-fan .card-body { padding: 2px 3px; gap: 1px; }
+  .floating-hand-fan .card-desc { font-size: 0.56rem; line-height: 1.08; }
+  .rug-card-pile .card-art-wrap { height: 26px; }
+  .rug-token-medallion { width: 40px; height: 40px; }
+  .rug-token-ticket { width: 52px; height: 36px; }
+  .rug-token-sub { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
