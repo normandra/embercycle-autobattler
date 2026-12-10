@@ -1,9 +1,11 @@
 import { sfx } from './audio/sfx.js';
 import { RunState } from './engine/runState.js';
+import { BurnFxOverlay } from './ui/burnFxCanvas.js';
 import { AmbientEmberCanvas, CombatCanvas } from './ui/combatCanvas.js';
 import { renderAppHtml, renderCombatTrayInner } from './ui/renderer.js';
 
 const root = document.getElementById('app');
+const burnFx = new BurnFxOverlay(document.getElementById('burn-fx-canvas'));
 const run = new RunState();
 
 const isReviewMode = new URLSearchParams(window.location.search).get('review') === '1';
@@ -54,6 +56,7 @@ function showToast(msg) {
 function render(options = {}) {
   const { preserveCombatCanvas = false } = options;
 
+  // Keep the 60fps combat canvas alive across ticks & modal/tray updates!
   if (preserveCombatCanvas && run.phase === 'combat' && combatCanvas && document.getElementById('combat-canvas')) {
     const trayRoot = document.getElementById('combat-tray-root');
     if (trayRoot) {
@@ -66,12 +69,16 @@ function render(options = {}) {
       }
     }
     combatCanvas.sync(run.combat);
+    burnFx.refresh();
+    const castingCard = root.querySelector('.game-card.is-casting');
+    if (castingCard) burnFx.burstAround(castingCard, 8);
     return;
   }
 
   destroyCanvases();
   root.innerHTML = renderAppHtml({ run, ui });
   wireDragAndDrop();
+  burnFx.refresh();
 
   if (run.phase === 'combat' && run.combat) {
     const canvasEl = document.getElementById('combat-canvas');
@@ -207,6 +214,7 @@ function wireDragAndDrop() {
 root.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-action]');
   if (!btn) return;
+  burnFx.burstAround(btn, 10);
   const action = btn.dataset.action;
   const id = btn.dataset.id;
 

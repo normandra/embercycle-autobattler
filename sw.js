@@ -1,4 +1,4 @@
-const CACHE_NAME = 'embercycle-v9';
+const CACHE_NAME = 'embercycle-v10';
 
 const PRECACHE_URLS = [
   './',
@@ -14,6 +14,7 @@ const PRECACHE_URLS = [
   './src/audio/sfx.js',
   './src/ui/styles.css',
   './src/ui/icons.js',
+  './src/ui/burnFxCanvas.js',
   './src/ui/combatCanvas.js',
   './src/ui/cardView.js',
   './src/ui/renderer.js',
@@ -22,6 +23,7 @@ const PRECACHE_URLS = [
   './assets/img/title-bg.jpg',
   './assets/img/hero.jpg',
   './assets/img/arena-bg.jpg',
+  './assets/img/ui-burned-scroll.jpg',
 ];
 
 self.addEventListener('install', (event) => {
