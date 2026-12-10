@@ -1,4 +1,4 @@
-const CACHE_NAME = 'embercycle-v2';
+const CACHE_NAME = 'embercycle-v5';
 
 const PRECACHE_URLS = [
   './',
@@ -13,20 +13,15 @@ const PRECACHE_URLS = [
   './src/engine/runState.js',
   './src/audio/sfx.js',
   './src/ui/styles.css',
+  './src/ui/icons.js',
+  './src/ui/combatCanvas.js',
   './src/ui/cardView.js',
   './src/ui/renderer.js',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
-  './assets/img/arena-bg.jpg',
+  './assets/img/title-bg.jpg',
   './assets/img/hero.jpg',
-  './assets/img/enemy-brute.jpg',
-  './assets/img/enemy-pyromancer.jpg',
-  './assets/img/enemy-sentinel.jpg',
-  './assets/img/boss-chronos.jpg',
-  './assets/img/card-fury.jpg',
-  './assets/img/card-pyre.jpg',
-  './assets/img/card-aegis.jpg',
-  './assets/img/card-chrono.jpg',
+  './assets/img/arena-bg.jpg',
 ];
 
 self.addEventListener('install', (event) => {
@@ -70,7 +65,6 @@ self.addEventListener('fetch', (event) => {
   const isMedia = url.pathname.includes('/assets/');
 
   if (isMedia) {
-    // Cache-first for static image/icon assets
     event.respondWith(
       caches.match(request).then((cached) => {
         if (cached) return cached;
@@ -86,7 +80,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-while-revalidate for JS/CSS/manifest so loads are instant while updates propagate cleanly
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)

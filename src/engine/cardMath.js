@@ -7,7 +7,28 @@ const ARCHETYPE_ART = Object.freeze({
   chrono: './assets/img/card-chrono.jpg',
 });
 
-export function getCardArt(archetype) {
+const CARD_ART_MAP = Object.freeze({
+  reckless_lunge: './assets/img/card-fury-heavy.jpg',
+  whirl_blade: './assets/img/card-fury-heavy.jpg',
+  blood_forge: './assets/img/card-fury-heavy.jpg',
+  crimson_tempest: './assets/img/card-fury-heavy.jpg',
+  executioner_edge: './assets/img/card-fury-heavy.jpg',
+  pyre_eruption: './assets/img/card-pyre-nova.jpg',
+  ignite_core: './assets/img/card-pyre-nova.jpg',
+  phoenix_nova: './assets/img/card-pyre-nova.jpg',
+  ember_cloak: './assets/img/card-pyre-nova.jpg',
+  bastion_stance: './assets/img/card-aegis-thorns.jpg',
+  fortify_wall: './assets/img/card-aegis-thorns.jpg',
+  spiked_bulwark: './assets/img/card-aegis-thorns.jpg',
+  obsidian_citadel: './assets/img/card-aegis-thorns.jpg',
+  chronal_surge: './assets/img/card-chrono-overdrive.jpg',
+  time_loop: './assets/img/card-chrono-overdrive.jpg',
+  overdrive_matrix: './assets/img/card-chrono-overdrive.jpg',
+  sly_feint: './assets/img/card-chrono-overdrive.jpg',
+});
+
+export function getCardArt(archetype, cardId = null) {
+  if (cardId && CARD_ART_MAP[cardId]) return CARD_ART_MAP[cardId];
   return ARCHETYPE_ART[archetype] || ARCHETYPE_ART.fury;
 }
 
@@ -102,7 +123,7 @@ export function compileCard(cardInstance, heroState = null) {
     upgraded: Boolean(cardInstance.upgraded),
     enchantment: enchant ? enchant.id : null,
     enchantObj: enchant,
-    art: getCardArt(tpl.archetype),
+    art: getCardArt(tpl.archetype, tpl.id),
     cost,
     damage,
     hits,
