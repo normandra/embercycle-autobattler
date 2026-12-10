@@ -54,11 +54,16 @@ function showToast(msg) {
 function render(options = {}) {
   const { preserveCombatCanvas = false } = options;
 
-  // Keep the 60fps combat canvas alive across ticks & modal/tray updates!
   if (preserveCombatCanvas && run.phase === 'combat' && combatCanvas && document.getElementById('combat-canvas')) {
     const trayRoot = document.getElementById('combat-tray-root');
     if (trayRoot) {
       trayRoot.innerHTML = renderCombatTrayInner(run, ui);
+    }
+    if (run.combat) {
+      const hpEl = document.getElementById('hud-hp');
+      if (hpEl) {
+        hpEl.lastChild.textContent = ` ${run.combat.hero.hp}/${run.combat.hero.maxHp}`;
+      }
     }
     combatCanvas.sync(run.combat);
     return;
@@ -84,7 +89,9 @@ function render(options = {}) {
   } else {
     const ambEl = document.getElementById('ambient-bg-canvas');
     if (ambEl) {
-      ambientCanvas = new AmbientEmberCanvas(ambEl);
+      ambientCanvas = new AmbientEmberCanvas(ambEl, {
+        campfire: ambEl.dataset.campfire === '1',
+      });
     }
   }
 }
@@ -172,7 +179,7 @@ function startCombatUi() {
 
 function wireDragAndDrop() {
   if (!ui.deckModalOpen || run.phase === 'combat') return;
-  const rows = root.querySelectorAll('.deck-row[draggable="true"]');
+  const rows = root.querySelectorAll('.master-deck-slot[draggable="true"]');
   rows.forEach((row) => {
     row.addEventListener('dragstart', () => {
       dragFromIdx = Number(row.dataset.deckIdx);

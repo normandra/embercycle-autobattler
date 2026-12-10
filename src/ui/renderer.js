@@ -1,5 +1,5 @@
-import { CARDS, ENCHANTMENTS, GUARDRAILS, RELICS } from '../config/balance.js';
-import { compileCard, describeCard } from '../engine/cardMath.js';
+import { ENCHANTMENTS, GUARDRAILS, RELICS } from '../config/balance.js';
+import { compileCard } from '../engine/cardMath.js';
 import { escapeHtml, renderCardHtml } from './cardView.js';
 import { iconSvg } from './icons.js';
 
@@ -7,8 +7,8 @@ const NODE_META = Object.freeze({
   normal: { icon: 'sword', label: 'Battle' },
   elite: { icon: 'skull', label: 'Elite' },
   shop: { icon: 'shop', label: 'Merchant' },
-  campfire: { icon: 'forge', label: 'Forge' },
-  event: { icon: 'event', label: 'Shrine' },
+  campfire: { icon: 'forge', label: 'Rest' },
+  event: { icon: 'event', label: 'Unknown' },
   boss: { icon: 'boss', label: 'Boss' },
 });
 
@@ -44,11 +44,12 @@ const ACT_BOSS_PORTRAIT = Object.freeze({
 export function renderAppHtml(state) {
   const { run, ui } = state;
   const showHud = run.phase !== 'title' && run.hero;
+  const isCampfire = run.phase === 'campfire';
 
   return `
-    ${run.phase !== 'combat' ? '<canvas id="ambient-bg-canvas" class="ambient-bg-canvas"></canvas>' : ''}
+    ${run.phase !== 'combat' ? `<canvas id="ambient-bg-canvas" class="ambient-bg-canvas" ${isCampfire ? 'data-campfire="1"' : ''}></canvas>` : ''}
     ${showHud ? renderHud(run, ui) : ''}
-    <main class="stage ${run.phase === 'title' ? 'stage-full' : ''}">
+    <main class="world-stage">
       ${renderPhase(run, ui)}
     </main>
     ${ui.deckModalOpen ? renderDeckModal(run) : ''}
@@ -62,28 +63,29 @@ function renderHud(run, ui) {
     .map((id) => {
       const r = RELICS[id];
       if (!r) return '';
-      return `<span class="relic-chip" tabindex="0" data-tip="${escapeHtml(`${r.name}: ${r.desc}`)}">${iconSvg('relic', 14)} <span>${escapeHtml(r.name)}</span></span>`;
+      return `<span class="relic-medallion" tabindex="0" data-tip="${escapeHtml(`${r.name}: ${r.desc}`)}">${iconSvg('relic', 15)}</span>`;
     })
     .join('');
 
   return `
-    <header class="hud-bar">
-      <div class="hud-group">
-        <span class="hud-crest">
+    <header class="sts-topbar">
+      <div class="topbar-left">
+        <span class="topbar-hero">
           <img src="./assets/icons/icon-192.png" alt="" class="hud-emblem" />
-          <strong>Act ${run.act} · Floor ${run.floor}/15</strong>
+          <strong>The Emberblade</strong>
         </span>
-        <span class="hud-pill hp">${iconSvg('heart', 15)} ${h.hp}/${h.maxHp}</span>
-        <span class="hud-pill gold">${iconSvg('gold', 15)} ${h.gold}G</span>
-        <div class="relic-strip">${relicChips}</div>
+        <span class="hud-stat hp" id="hud-hp">${iconSvg('heart', 14)} ${h.hp}/${h.maxHp}</span>
+        <span class="hud-stat gold" id="hud-gold">${iconSvg('gold', 14)} ${h.gold}</span>
+        <span class="hud-stat floor">Act ${run.act} · Fl ${run.floor}/15</span>
       </div>
-      <div class="hud-group">
-        <button class="btn-ornate" data-action="open-deck">${iconSvg('deck', 15)} Cycle (${run.deck.length})</button>
-        <button class="btn-ornate icon-only" data-action="toggle-mute" title="${ui.muted ? 'Unmute' : 'Mute'}">${iconSvg(ui.muted ? 'soundOff' : 'soundOn', 16)}</button>
-        ${ui.canInstall ? `<button class="btn-gold" data-action="install-pwa">Install App</button>` : ''}
-        <button class="btn-ornate" data-action="back-title">Title</button>
+      <div class="topbar-right">
+        <button class="topbar-btn" data-action="open-deck">${iconSvg('deck', 14)} Cycle (${run.deck.length})</button>
+        <button class="topbar-btn icon-only" data-action="toggle-mute" title="${ui.muted ? 'Unmute' : 'Mute'}">${iconSvg(ui.muted ? 'soundOff' : 'soundOn', 15)}</button>
+        ${ui.canInstall ? `<button class="topbar-btn gold-btn" data-action="install-pwa">Install</button>` : ''}
+        <button class="topbar-btn" data-action="back-title">Menu</button>
       </div>
     </header>
+    <div class="relic-shelf">${relicChips}</div>
   `;
 }
 
@@ -117,28 +119,38 @@ function renderTitle(run, ui) {
   const meta = run.getMeta();
   const hasSave = run.hasSavedRun();
   return `
-    <section class="title-screen">
-      <div class="title-backdrop"></div>
-      <div class="title-content">
-        <div class="title-crest-wrap">
-          <img src="./assets/icons/icon-192.png" alt="Embercycle Crest" class="title-crest-icon" />
-          <img src="./assets/img/hero.jpg" alt="The Emberblade" class="title-hero-medallion" />
-        </div>
-        <span class="title-kicker">Roguelike Auto-Deckbuilder</span>
-        <h1 class="title-h1">EMBERCYCLE</h1>
-        <p class="title-sub">
-          Forge a living card cycle. Every turn your deck casts itself in sequence—weave Synergies, imbue Sigils, focus targets, and unleash Overclock atop the Spire.
-        </p>
-        <div class="title-actions">
-          <button class="btn-gold btn-xl" data-action="new-run">${iconSvg('sword', 18)} Enter the Spire</button>
-          ${hasSave ? `<button class="btn-ornate btn-xl" data-action="continue-run">${iconSvg('play', 18)} Continue Run</button>` : ''}
-          ${ui.canInstall ? `<button class="btn-ornate btn-xl" data-action="install-pwa">Install PWA</button>` : ''}
-        </div>
-        <div class="title-meta-bar">
-          <span>Runs: <strong>${meta.runs}</strong></span>
-          <span>Victories: <strong>${meta.wins}</strong></span>
-          <span>Best Floor: <strong>${meta.bestFloor}/15</strong></span>
-        </div>
+    <section class="sts-title-world">
+      <div class="sts-title-bg"></div>
+      <div class="sts-title-sky">
+        <img src="./assets/icons/icon-192.png" alt="" class="title-crest-seal" />
+        <h1 class="sts-logo">EMBERCYCLE</h1>
+        <p class="sts-tagline">An Ordered-Cycle Roguelike Auto-Deckbuilder</p>
+      </div>
+
+      <nav class="sts-title-menu" aria-label="Main Menu">
+        <button class="sts-menu-item primary" data-action="new-run">
+          <span class="menu-arrow">▸</span> Enter the Spire
+        </button>
+        ${
+          hasSave
+            ? `<button class="sts-menu-item" data-action="continue-run">
+                <span class="menu-arrow">▸</span> Continue Run
+              </button>`
+            : ''
+        }
+        ${
+          ui.canInstall
+            ? `<button class="sts-menu-item" data-action="install-pwa">
+                <span class="menu-arrow">▸</span> Install App
+              </button>`
+            : ''
+        }
+      </nav>
+
+      <div class="sts-title-stats">
+        <span>Runs <strong>${meta.runs}</strong></span>
+        <span>Wins <strong>${meta.wins}</strong></span>
+        <span>Best Floor <strong>${meta.bestFloor}/15</strong></span>
       </div>
     </section>
   `;
@@ -147,26 +159,29 @@ function renderTitle(run, ui) {
 function renderBlessing(run) {
   const blessings = run.getAvailableBlessings();
   return `
-    <section class="scene-shell">
-      <div class="scene-banner" style="background-image:url('./assets/img/scene-event.jpg')">
-        <div class="scene-banner-overlay">
-          <span class="scene-tag">Floor 0 · The Threshold</span>
-          <h2 class="scene-title">The Ancient's Blessing</h2>
-          <p class="scene-sub">Choose your starting boon before stepping into the Ember Halls.</p>
+    <section class="neow-world">
+      <div class="neow-backdrop"></div>
+      <div class="neow-stage">
+        <div class="neow-hero-side">
+          <img src="./assets/img/hero.jpg" alt="The Emberblade" class="vignette-character" />
+        </div>
+        <div class="neow-npc-side">
+          <div class="rpg-speech-bubble">
+            <em>"Another spark wakes in the ash. Tell me, blade-bearer—how shall your Cycle ignite?"</em>
+          </div>
+          <img src="./assets/img/ancient-npc.jpg" alt="The Ember Ancient" class="vignette-character ancient-npc" />
         </div>
       </div>
-      <div class="graphic-grid-3">
+
+      <div class="neow-choices-bar">
         ${blessings
           .map(
             (b) => `
-          <button class="graphic-choice-card" data-action="pick-blessing" data-id="${b.id}">
-            <div class="graphic-choice-art" style="background-image:url('${BLESSING_ART[b.id] || './assets/img/opt-forge-spark.jpg'}')">
-              <span class="choice-sheen"></span>
-            </div>
-            <div class="graphic-choice-body">
-              <strong class="choice-title">${escapeHtml(b.name)}</strong>
-              <span class="choice-desc">${escapeHtml(b.desc)}</span>
-              <span class="choice-cta">Claim Blessing →</span>
+          <button class="neow-plaque" data-action="pick-blessing" data-id="${b.id}">
+            <img src="${BLESSING_ART[b.id] || './assets/img/opt-forge-spark.jpg'}" alt="" class="neow-plaque-art" />
+            <div class="neow-plaque-text">
+              <strong>${escapeHtml(b.name)}</strong>
+              <span>${escapeHtml(b.desc)}</span>
             </div>
           </button>
         `
@@ -179,8 +194,8 @@ function renderBlessing(run) {
 
 function getNodePosPct(node) {
   const actLocalFloor = ((node.floor - 1) % 5) + 1; // 1 (bottom) .. 5 (top boss)
-  const yPct = 88 - (actLocalFloor - 1) * 19; // 88, 69, 50, 31, 12
-  const xPct = node.type === 'boss' ? 50 : 20 + node.lane * 30; // 20, 50, 80
+  const yPct = 86 - (actLocalFloor - 1) * 18; // 86, 68, 50, 32, 14
+  const xPct = node.type === 'boss' ? 50 : 22 + node.lane * 28; // 22, 50, 78
   return { x: xPct, y: yPct };
 }
 
@@ -192,7 +207,6 @@ function renderMap(run, ui) {
   const byId = new Map();
   for (const row of actRows) for (const n of row) byId.set(n.id, n);
 
-  // Build SVG connecting trails within the active Act
   const lines = [];
   for (const row of actRows) {
     for (const node of row) {
@@ -201,14 +215,14 @@ function renderMap(run, ui) {
         const nxt = byId.get(nxtId);
         if (!nxt) continue;
         const p2 = getNodePosPct(nxt);
-        const isActiveTrail = (run.currentNodeId === node.id || (!run.currentNodeId && false)) && reachable.has(nxt.id);
+        const isActiveTrail = run.currentNodeId === node.id && reachable.has(nxt.id);
         const isVisitedTrail = node.visited && nxt.visited;
-        const cx = (p1.x + p2.x) * 0.5 + (p1.x === p2.x ? 0 : (p2.x - p1.x) * 0.15);
+        const cx = (p1.x + p2.x) * 0.5 + (p1.x === p2.x ? 0 : (p2.x - p1.x) * 0.14);
         const cy = (p1.y + p2.y) * 0.5;
         lines.push(`
           <path
             d="M ${p1.x} ${p1.y} Q ${cx} ${cy} ${p2.x} ${p2.y}"
-            class="map-trail ${isActiveTrail ? 'active' : ''} ${isVisitedTrail ? 'visited' : ''}"
+            class="parchment-trail ${isActiveTrail ? 'active' : ''} ${isVisitedTrail ? 'visited' : ''}"
           />
         `);
       }
@@ -224,7 +238,7 @@ function renderMap(run, ui) {
       const isCur = run.currentNodeId === n.id;
       const isBoss = n.type === 'boss';
       const cls = [
-        'trail-node',
+        'parchment-node',
         isBoss ? 'is-boss' : '',
         isReach ? 'reachable' : '',
         n.visited ? 'visited' : '',
@@ -244,50 +258,52 @@ function renderMap(run, ui) {
         >
           ${
             isBoss
-              ? `<img src="${ACT_BOSS_PORTRAIT[viewAct]}" alt="Act Boss" class="boss-medallion-img" />`
-              : `<span class="trail-node-icon">${iconSvg(meta.icon, 20)}</span>`
+              ? `<img src="${ACT_BOSS_PORTRAIT[viewAct]}" alt="Act Boss" class="parchment-boss-seal" />`
+              : `<span class="parchment-icon">${iconSvg(meta.icon, 21)}</span>`
           }
-          <span class="trail-node-label">F${n.floor} · ${meta.label}</span>
+          <span class="parchment-node-tag">${meta.label}</span>
         </button>
       `);
     }
   }
 
   return `
-    <section class="scene-shell">
-      <div class="map-top-bar">
-        <div class="act-tabs">
-          ${[1, 2, 3]
-            .map(
-              (a) => `
-            <button class="act-tab ${viewAct === a ? 'active' : ''}" data-action="view-act" data-act="${a}">
-              ${actTitles[a - 1]}
-            </button>
-          `
-            )
-            .join('')}
+    <section class="map-world">
+      <div class="parchment-scroll">
+        <div class="scroll-roller top">
+          <div class="act-tabs">
+            ${[1, 2, 3]
+              .map(
+                (a) => `
+              <button class="act-tab ${viewAct === a ? 'active' : ''}" data-action="view-act" data-act="${a}">
+                ${actTitles[a - 1]}
+              </button>
+            `
+              )
+              .join('')}
+          </div>
         </div>
-        <button class="btn-gold" data-action="open-deck">${iconSvg('deck', 16)} Arrange Cycle (${run.deck.length})</button>
-      </div>
-
-      <div class="spire-map-board">
-        <svg class="map-paths-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-          ${lines.join('')}
-        </svg>
-        ${nodesHtml.join('')}
+        <div class="parchment-sheet">
+          <svg class="map-paths-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+            ${lines.join('')}
+          </svg>
+          ${nodesHtml.join('')}
+        </div>
+        <div class="scroll-roller bottom">
+          <span>Choose your ascent path</span>
+          <button class="btn-gold" data-action="open-deck">${iconSvg('deck', 15)} Arrange Cycle (${run.deck.length})</button>
+        </div>
       </div>
     </section>
   `;
 }
 
-// Combat screen keeps <canvas id="combat-canvas"> intact and updates only HUD + Deck Tray!
+// Combat occupies 100vw x 100dvh with floating Energy/Overclock orbs & fanned cards!
 export function renderCombatShell(run, ui) {
   return `
-    <section class="combat-viewport">
-      <div class="arena-canvas-frame">
-        <canvas id="combat-canvas" class="combat-canvas"></canvas>
-      </div>
-      <div id="combat-tray-root" class="combat-tray-wrap">
+    <section class="combat-world">
+      <canvas id="combat-canvas" class="combat-canvas-full"></canvas>
+      <div id="combat-tray-root" class="combat-floating-hud">
         ${renderCombatTrayInner(run, ui)}
       </div>
     </section>
@@ -305,8 +321,8 @@ export function renderCombatTrayInner(run, ui) {
     .map((slot, idx) => {
       const mid = (total - 1) * 0.5;
       const offset = idx - mid;
-      const rot = offset * 1.8;
-      const liftY = Math.abs(offset) * 3;
+      const rot = offset * 2.2;
+      const liftY = Math.abs(offset) * 3.8;
       return renderCardHtml(slot.instance, {
         heroState: h,
         status: slot.status,
@@ -317,42 +333,37 @@ export function renderCombatTrayInner(run, ui) {
     .join('');
 
   return `
-    <div class="combat-deck-tray">
-      <div class="tray-orb-col">
-        <div class="energy-orb" title="Current Energy">
-          ${iconSvg('energy', 16)}
-          <strong>${h.energy}/${h.baseEnergy}</strong>
-          <span>ENERGY</span>
-        </div>
-        <button class="overclock-orb ${ocReady ? 'ready' : ''}" ${ocReady ? '' : 'disabled'} data-action="trigger-overclock" title="Spacebar to Overclock">
-          ${iconSvg('overclock', 18)}
-          <strong>${h.overclock}%</strong>
-          <span>OVERCLOCK</span>
-        </button>
+    <div class="floating-left-orbs">
+      <div class="sts-energy-orb" title="Energy Remaining">
+        <strong>${h.energy}/${h.baseEnergy}</strong>
+        <span>ENERGY</span>
       </div>
-
-      <div class="tray-cards-fan">
-        ${cardsHtml}
+      <div class="sts-pile-badge" title="Active Cycle Pointer">
+        ${iconSvg('deck', 14)} <span>Turn ${c.turn}</span>
       </div>
+    </div>
 
-      <div class="tray-controls-col">
-        <div class="tray-ctrl-row">
-          <button class="btn-ornate" data-action="toggle-pause">${iconSvg(ui.paused ? 'play' : 'pause', 15)} ${ui.paused ? 'Resume' : 'Pause'}</button>
-          <div class="speed-pills">
-            ${[1, 2, 3]
-              .map(
-                (spd) => `<button class="speed-btn ${ui.speed === spd ? 'active' : ''}" data-action="set-speed" data-speed="${spd}">${spd}×</button>`
-              )
-              .join('')}
-          </div>
-        </div>
-        <label class="toggle-label">
+    <div class="floating-hand-fan">
+      ${cardsHtml}
+    </div>
+
+    <div class="floating-right-orbs">
+      <button class="sts-overclock-orb ${ocReady ? 'ready' : ''}" ${ocReady ? '' : 'disabled'} data-action="trigger-overclock" title="Spacebar to Unleash Overclock">
+        ${iconSvg('overclock', 18)}
+        <strong>${h.overclock}%</strong>
+        <span>OVERCLOCK</span>
+      </button>
+      <div class="floating-speed-strip">
+        <button class="mini-ctrl" data-action="toggle-pause" title="Pause / Resume (P)">${iconSvg(ui.paused ? 'play' : 'pause', 13)}</button>
+        ${[1, 2, 3]
+          .map(
+            (spd) => `<button class="mini-ctrl ${ui.speed === spd ? 'active' : ''}" data-action="set-speed" data-speed="${spd}">${spd}×</button>`
+          )
+          .join('')}
+        <label class="mini-auto-oc" title="Auto-Overclock at 100%">
           <input type="checkbox" data-action="toggle-auto-oc" ${ui.autoOverclock ? 'checked' : ''} />
-          Auto-Overclock (Space)
+          <span>Auto</span>
         </label>
-        <div class="tray-log-line">
-          Turn ${c.turn} · ${escapeHtml(ui.combatLog[ui.combatLog.length - 1] || 'Click enemy to Focus Target')}
-        </div>
       </div>
     </div>
   `;
@@ -363,35 +374,33 @@ function renderReward(run) {
   if (!rw) return '';
   const relic = rw.relicId ? RELICS[rw.relicId] : null;
   return `
-    <section class="scene-shell">
-      <div class="scene-banner compact" style="background-image:url('./assets/img/arena-bg.jpg')">
-        <div class="scene-banner-overlay">
-          <span class="scene-tag">${rw.fromBlessing ? 'Chronicle Draft' : 'Encounter Cleared'}</span>
-          <h2 class="scene-title">${rw.fromBlessing ? 'Anchor Your Cycle' : 'Victory Spoils'}</h2>
-          <p class="scene-sub">
-            ${rw.gold > 0 ? `+${rw.gold} Gold plundered. ` : ''}
-            ${relic ? `Relic claimed: ${relic.name} (${relic.desc})` : 'Select 1 card to weave into your Ordered Cycle.'}
-          </p>
-        </div>
+    <section class="loot-world">
+      <div class="loot-banner">
+        <span class="scene-tag">${rw.fromBlessing ? 'Chronicle Draft' : 'Victory!'}</span>
+        <h2>${rw.fromBlessing ? 'Choose a Card to Anchor Your Cycle' : 'Spoils of Battle'}</h2>
+        <p>
+          ${rw.gold > 0 ? `+${rw.gold} Gold plundered. ` : ''}
+          ${relic ? `Relic Found: ${relic.name} — ${relic.desc}` : 'Select a card to add to your Ordered Cycle:'}
+        </p>
       </div>
 
-      <div class="reward-cards-row">
+      <div class="loot-cards-fan">
         ${rw.cardChoices
           .map((cid) =>
             renderCardHtml(
               { uid: `draft_${cid}`, id: cid, upgraded: false, enchantment: null },
               {
                 extraClass: 'draft-card-lift',
-                footerHtml: `<button class="btn-gold" style="margin-top:8px;width:100%" data-action="pick-reward" data-id="${cid}">Add to Cycle</button>`,
+                footerHtml: `<button class="btn-gold" style="margin-top:8px;width:100%" data-action="pick-reward" data-id="${cid}">Take Card</button>`,
               }
             )
           )
           .join('')}
       </div>
 
-      <div class="reward-footer">
+      <div class="loot-actions">
         <button class="btn-ornate" data-action="open-deck">${iconSvg('deck', 15)} Reorder Cycle</button>
-        <button class="btn-ornate" data-action="skip-reward">Skip Card ${rw.fromBlessing ? '' : `(+${GUARDRAILS.SKIP_REWARD_GOLD}G)`}</button>
+        <button class="btn-ornate" data-action="skip-reward">Skip ${rw.fromBlessing ? '' : `(+${GUARDRAILS.SKIP_REWARD_GOLD}G)`}</button>
       </div>
     </section>
   `;
@@ -401,7 +410,7 @@ function renderShop(run, ui) {
   const s = run.shop;
   if (!s) return '';
   const enc = ENCHANTMENTS[s.enchantOffer.enchantId];
-  const discountNote = run.hero.relics.includes('merchant_crest') ? ' · Merchant Crest -20% Active' : '';
+  const discountNote = run.hero.relics.includes('merchant_crest') ? ' (20% Crest Discount!)' : '';
 
   if (ui.shopPickerMode) {
     const isEnchant = ui.shopPickerMode === 'enchant';
@@ -414,76 +423,80 @@ function renderShop(run, ui) {
   }
 
   return `
-    <section class="scene-shell">
-      <div class="scene-banner" style="background-image:url('./assets/img/scene-shop.jpg')">
-        <div class="scene-banner-overlay">
-          <span class="scene-tag">Spire Merchant${discountNote}</span>
-          <h2 class="scene-title">Vault of Ember &amp; Brass</h2>
-          <p class="scene-sub">Available Coin: <strong style="color:var(--gold)">${run.hero.gold}G</strong></p>
+    <section class="merchant-world">
+      <div class="merchant-top-row">
+        <div class="merchant-npc-box">
+          <img src="./assets/img/merchant-npc.jpg" alt="Spire Merchant" class="vignette-character merchant-avatar" />
+          <div class="rpg-speech-bubble merchant-bubble">
+            <em>"Sharp steel, hotter sigils... coin talks in the Spire.${escapeHtml(discountNote)}"</em>
+          </div>
         </div>
-        <div class="scene-banner-actions">
+        <div class="merchant-actions-top">
           <button class="btn-ornate" data-action="open-deck">${iconSvg('deck', 15)} Edit Cycle</button>
-          <button class="btn-gold" data-action="leave-shop">Leave Merchant →</button>
+          <button class="btn-gold" data-action="leave-shop">Proceed →</button>
         </div>
       </div>
 
-      <div class="shop-cards-row">
-        ${s.items
-          .map((item) =>
-            renderCardHtml(
-              { uid: item.uid, id: item.cardId, upgraded: false, enchantment: null },
-              {
-                footerHtml: `<button class="btn-gold" style="margin-top:8px;width:100%" ${item.sold || run.hero.gold < item.price ? 'disabled' : ''} data-action="buy-shop-item" data-id="${item.uid}">${item.sold ? 'Sold' : `Buy · ${item.price}G`}</button>`,
-              }
+      <div class="merchant-rug-board">
+        <div class="rug-cards-row">
+          ${s.items
+            .map((item) =>
+              `
+              <div class="rug-slot">
+                ${renderCardHtml(
+                  { uid: item.uid, id: item.cardId, upgraded: false, enchantment: null },
+                  {
+                    footerHtml: `<button class="brass-price-tag ${item.sold ? 'sold' : ''}" ${item.sold || run.hero.gold < item.price ? 'disabled' : ''} data-action="buy-shop-item" data-id="${item.uid}">${item.sold ? 'SOLD' : `${iconSvg('gold', 13)} ${item.price}`}</button>`,
+                  }
+                )}
+              </div>
+            `
             )
-          )
-          .join('')}
-
-        ${
-          s.relicItem
-            ? (() => {
-                const rel = RELICS[s.relicItem.relicId];
-                return `
-                  <div class="graphic-choice-card relic-shop-card">
-                    <div class="graphic-choice-art" style="background-image:url('./assets/img/opt-merchant-favor.jpg')">
-                      <span class="relic-float-badge">${iconSvg('relic', 22)}</span>
-                    </div>
-                    <div class="graphic-choice-body">
-                      <strong class="choice-title">${escapeHtml(rel.name)}</strong>
-                      <span class="choice-desc">${escapeHtml(rel.desc)}</span>
-                      <button class="btn-gold" style="margin-top:auto" ${s.relicItem.sold || run.hero.gold < s.relicItem.price ? 'disabled' : ''} data-action="buy-shop-item" data-id="${s.relicItem.uid}">${s.relicItem.sold ? 'Claimed' : `Buy Relic · ${s.relicItem.price}G`}</button>
-                    </div>
-                  </div>
-                `;
-              })()
-            : ''
-        }
-      </div>
-
-      <div class="graphic-grid-3">
-        <div class="graphic-choice-card">
-          <div class="graphic-choice-art" style="background-image:url('./assets/img/opt-enchant.jpg')"></div>
-          <div class="graphic-choice-body">
-            <strong class="choice-title">Imbue ${escapeHtml(enc.name)} Sigil</strong>
-            <span class="choice-desc">${escapeHtml(enc.shortDesc)} permanently on any card.</span>
-            <button class="btn-ornate" style="margin-top:auto" ${s.enchantOffer.sold || run.hero.gold < s.enchantOffer.price ? 'disabled' : ''} data-action="open-shop-enchant">${s.enchantOffer.sold ? 'Used' : `Imbue · ${s.enchantOffer.price}G`}</button>
-          </div>
+            .join('')}
         </div>
-        <div class="graphic-choice-card">
-          <div class="graphic-choice-art" style="background-image:url('./assets/img/opt-purge.jpg')"></div>
-          <div class="graphic-choice-body">
-            <strong class="choice-title">Purge Weak Card</strong>
-            <span class="choice-desc">Remove 1 card to reach Cycle Surges faster.</span>
-            <button class="btn-ornate" style="margin-top:auto" ${s.removeUsed || run.deck.length <= 4 || run.hero.gold < s.removePrice ? 'disabled' : ''} data-action="open-shop-remove">${s.removeUsed ? 'Used' : `Purge · ${s.removePrice}G`}</button>
-          </div>
-        </div>
-        <div class="graphic-choice-card">
-          <div class="graphic-choice-art" style="background-image:url('./assets/img/opt-potion.jpg')"></div>
-          <div class="graphic-choice-body">
-            <strong class="choice-title">Ember Draught</strong>
-            <span class="choice-desc">Restore 22 HP immediately.</span>
-            <button class="btn-ornate" style="margin-top:auto" ${s.healUsed || run.hero.hp >= run.hero.maxHp || run.hero.gold < s.healPrice ? 'disabled' : ''} data-action="buy-shop-heal">${s.healUsed ? 'Drunk' : `Heal 22 HP · ${s.healPrice}G`}</button>
-          </div>
+
+        <div class="rug-services-row">
+          ${
+            s.relicItem
+              ? (() => {
+                  const rel = RELICS[s.relicItem.relicId];
+                  return `
+                    <button class="rug-pedestal" ${s.relicItem.sold || run.hero.gold < s.relicItem.price ? 'disabled' : ''} data-action="buy-shop-item" data-id="${s.relicItem.uid}">
+                      <img src="./assets/img/opt-merchant-favor.jpg" alt="" class="rug-service-img" />
+                      <div class="rug-service-info">
+                        <strong>${escapeHtml(rel.name)}</strong>
+                        <span>${escapeHtml(rel.desc)}</span>
+                      </div>
+                      <span class="brass-price-tag">${s.relicItem.sold ? 'SOLD' : `${iconSvg('gold', 13)} ${s.relicItem.price}`}</span>
+                    </button>
+                  `;
+                })()
+              : ''
+          }
+          <button class="rug-pedestal" ${s.enchantOffer.sold || run.hero.gold < s.enchantOffer.price ? 'disabled' : ''} data-action="open-shop-enchant">
+            <img src="./assets/img/opt-enchant.jpg" alt="" class="rug-service-img" />
+            <div class="rug-service-info">
+              <strong>Imbue ${escapeHtml(enc.name)}</strong>
+              <span>${escapeHtml(enc.shortDesc)}</span>
+            </div>
+            <span class="brass-price-tag">${s.enchantOffer.sold ? 'USED' : `${iconSvg('gold', 13)} ${s.enchantOffer.price}`}</span>
+          </button>
+          <button class="rug-pedestal" ${s.removeUsed || run.deck.length <= 4 || run.hero.gold < s.removePrice ? 'disabled' : ''} data-action="open-shop-remove">
+            <img src="./assets/img/opt-purge.jpg" alt="" class="rug-service-img" />
+            <div class="rug-service-info">
+              <strong>Purge Card</strong>
+              <span>Remove 1 card from your cycle.</span>
+            </div>
+            <span class="brass-price-tag">${s.removeUsed ? 'USED' : `${iconSvg('gold', 13)} ${s.removePrice}`}</span>
+          </button>
+          <button class="rug-pedestal" ${s.healUsed || run.hero.hp >= run.hero.maxHp || run.hero.gold < s.healPrice ? 'disabled' : ''} data-action="buy-shop-heal">
+            <img src="./assets/img/opt-potion.jpg" alt="" class="rug-service-img" />
+            <div class="rug-service-info">
+              <strong>Ember Elixir</strong>
+              <span>Restore 22 HP.</span>
+            </div>
+            <span class="brass-price-tag">${s.healUsed ? 'DRUNK' : `${iconSvg('gold', 13)} ${s.healPrice}`}</span>
+          </button>
         </div>
       </div>
     </section>
@@ -497,7 +510,7 @@ function renderCampfire(run, ui) {
     const isUpg = ui.campfireMode === 'upgrade';
     return renderCardPickerPanel(
       run,
-      isUpg ? 'Temper a Card (+)' : 'Imbue a Card with a Random Sigil',
+      isUpg ? 'Smith: Select a Card to Upgrade (+)' : 'Imbue: Select a Card for a Random Sigil',
       'confirm-campfire-card',
       'cancel-campfire-picker',
       isUpg
@@ -505,40 +518,32 @@ function renderCampfire(run, ui) {
   }
 
   return `
-    <section class="scene-shell">
-      <div class="scene-banner" style="background-image:url('./assets/img/scene-campfire.jpg')">
-        <div class="scene-banner-overlay">
-          <span class="scene-tag">Sanctuary Forge</span>
-          <h2 class="scene-title">Ember Anvil &amp; Hearth</h2>
-          <p class="scene-sub">Tend your wounds or permanently refine your Cycle.</p>
-        </div>
+    <section class="campfire-world">
+      <div class="campfire-header">
+        <span class="scene-tag">Sanctuary Hearth</span>
+        <h2>Rest Beside the Embers</h2>
       </div>
 
-      <div class="graphic-grid-3">
-        <button class="graphic-choice-card" data-action="campfire-rest">
-          <div class="graphic-choice-art" style="background-image:url('./assets/img/opt-rest.jpg')"></div>
-          <div class="graphic-choice-body">
-            <strong class="choice-title">Rest by the Embers</strong>
-            <span class="choice-desc">Heal ${healAmt} HP (30% Max HP).</span>
-            <span class="choice-cta">Recover Vitality →</span>
-          </div>
+      <div class="campfire-medallions">
+        <button class="campfire-orb-choice" data-action="campfire-rest">
+          <div class="campfire-orb-art" style="background-image:url('./assets/img/opt-rest.jpg')"></div>
+          <strong>Rest</strong>
+          <span>Heal ${healAmt} HP (30%)</span>
         </button>
-        <button class="graphic-choice-card" data-action="campfire-upgrade">
-          <div class="graphic-choice-art" style="background-image:url('./assets/img/opt-forge-spark.jpg')"></div>
-          <div class="graphic-choice-body">
-            <strong class="choice-title">Forge Upgrade (+)</strong>
-            <span class="choice-desc">Permanently temper 1 card's damage, block, or cost.</span>
-            <span class="choice-cta">Temper Card →</span>
-          </div>
+        <button class="campfire-orb-choice" data-action="campfire-upgrade">
+          <div class="campfire-orb-art" style="background-image:url('./assets/img/opt-forge-spark.jpg')"></div>
+          <strong>Smith (+)</strong>
+          <span>Upgrade 1 card permanently</span>
         </button>
-        <button class="graphic-choice-card" data-action="campfire-enchant">
-          <div class="graphic-choice-art" style="background-image:url('./assets/img/opt-enchant.jpg')"></div>
-          <div class="graphic-choice-body">
-            <strong class="choice-title">Runic Sigil Imbue</strong>
-            <span class="choice-desc">Channel a random permanent Sigil onto any card.</span>
-            <span class="choice-cta">Imbue Sigil →</span>
-          </div>
+        <button class="campfire-orb-choice" data-action="campfire-enchant">
+          <div class="campfire-orb-art" style="background-image:url('./assets/img/opt-enchant.jpg')"></div>
+          <strong>Imbue</strong>
+          <span>Grant a random Sigil</span>
         </button>
+      </div>
+
+      <div class="campfire-hero-sit">
+        <img src="./assets/img/hero.jpg" alt="The Emberblade" class="vignette-character" />
       </div>
     </section>
   `;
@@ -559,62 +564,64 @@ function renderEvent(run) {
   }
 
   return `
-    <section class="scene-shell">
-      <div class="scene-banner" style="background-image:url('./assets/img/scene-event.jpg')">
-        <div class="scene-banner-overlay">
-          <span class="scene-tag">Spire Mystery</span>
-          <h2 class="scene-title">${escapeHtml(evt.title)}</h2>
-          <p class="scene-sub">${escapeHtml(evt.desc)}</p>
+    <section class="event-world">
+      <div class="event-folio">
+        <div class="event-folio-art" style="background-image:url('./assets/img/scene-event.jpg')">
+          <span class="event-folio-tag">Spire Mystery</span>
+        </div>
+        <div class="event-folio-body">
+          <h2>${escapeHtml(evt.title)}</h2>
+          <p class="event-folio-desc">${escapeHtml(evt.desc)}</p>
+
+          ${
+            evt.resolvedText
+              ? `
+              <div class="event-resolved-box">
+                <p>${escapeHtml(evt.resolvedText)}</p>
+                <button class="btn-gold" data-action="leave-event">Continue Ascent →</button>
+              </div>
+              `
+              : `
+              <div class="event-choices-list">
+                ${evt.choices
+                  .map((ch) => {
+                    const noGold = ch.costGold && run.hero.gold < ch.costGold;
+                    const noHp = ch.costHp && run.hero.hp <= ch.costHp;
+                    const img = EVENT_CHOICE_ART[ch.id] || './assets/img/opt-chronicle.jpg';
+                    return `
+                      <button class="event-strip-btn" ${noGold || noHp ? 'disabled' : ''} data-action="event-choice" data-id="${ch.id}">
+                        <img src="${img}" alt="" class="event-strip-thumb" />
+                        <div class="event-strip-text">
+                          <strong>${escapeHtml(ch.label)}</strong>
+                          <span>${escapeHtml(ch.detail)}</span>
+                        </div>
+                        <span class="event-strip-arrow">${noGold ? 'No Gold' : noHp ? 'Low HP' : '▸'}</span>
+                      </button>
+                    `;
+                  })
+                  .join('')}
+              </div>
+              `
+          }
         </div>
       </div>
-
-      ${
-        evt.resolvedText
-          ? `
-          <div class="ornate-callout">
-            <p>${escapeHtml(evt.resolvedText)}</p>
-            <button class="btn-gold" data-action="leave-event">Continue Ascent →</button>
-          </div>
-          `
-          : `
-          <div class="graphic-grid-${evt.choices.length >= 3 ? '3' : '2'}">
-            ${evt.choices
-              .map((ch) => {
-                const noGold = ch.costGold && run.hero.gold < ch.costGold;
-                const noHp = ch.costHp && run.hero.hp <= ch.costHp;
-                const img = EVENT_CHOICE_ART[ch.id] || './assets/img/opt-chronicle.jpg';
-                return `
-                  <button class="graphic-choice-card" ${noGold || noHp ? 'disabled' : ''} data-action="event-choice" data-id="${ch.id}">
-                    <div class="graphic-choice-art" style="background-image:url('${img}')"></div>
-                    <div class="graphic-choice-body">
-                      <strong class="choice-title">${escapeHtml(ch.label)}</strong>
-                      <span class="choice-desc">${escapeHtml(ch.detail)}</span>
-                      <span class="choice-cta">${noGold ? 'Not enough Gold' : noHp ? 'HP too low' : 'Choose →'}</span>
-                    </div>
-                  </button>
-                `;
-              })
-              .join('')}
-          </div>
-          `
-      }
     </section>
   `;
 }
 
 function renderCardPickerPanel(run, title, confirmAction, cancelAction, skipAlreadyUpgraded = false) {
   return `
-    <section class="scene-shell">
-      <div class="map-top-bar">
-        <h2 class="scene-title" style="margin:0">${escapeHtml(title)}</h2>
-        ${cancelAction ? `<button class="btn-ornate" data-action="${cancelAction}">Back</button>` : ''}
+    <section class="loot-world">
+      <div class="loot-banner">
+        <h2>${escapeHtml(title)}</h2>
+        ${cancelAction ? `<button class="btn-ornate" style="margin-top:8px" data-action="${cancelAction}">Cancel</button>` : ''}
       </div>
       <div class="picker-card-grid">
         ${run.deck
           .map((c) => {
             const disabled = skipAlreadyUpgraded && c.upgraded;
             return renderCardHtml(c, {
-              footerHtml: `<button class="btn-gold" style="margin-top:8px;width:100%" ${disabled ? 'disabled' : ''} data-action="${confirmAction}" data-id="${c.uid}">${disabled ? 'Maxed +' : 'Select Card'}</button>`,
+              footerHtml: `<button class="btn-gold" style="margin-top:8px;width:100%" ${disabled ? 'disabled' : ''} data-action="${confirmAction}" data-id="${c.uid}">${disabled ? 'Maxed +' : 'Select'}</button>`,
             });
           })
           .join('')}
@@ -627,23 +634,19 @@ function renderEndScreen(run) {
   const won = run.phase === 'victory';
   const bg = won ? './assets/img/title-bg.jpg' : './assets/img/arena-bg.jpg';
   return `
-    <section class="title-screen end-screen">
-      <div class="title-backdrop" style="background-image:url('${bg}')"></div>
-      <div class="title-content">
-        <span class="title-kicker">${won ? 'Chronos Shattered' : `Act ${run.act} · Floor ${run.floor}`}</span>
-        <h2 class="title-h1">${won ? 'SPIRE CONQUERED' : 'FLAME EXTINGUISHED'}</h2>
-        <p class="title-sub">
-          ${
-            won
-              ? 'The Chronos Sovereign fractures into golden embers. Your ordered cycle stands unbroken atop the Spire.'
-              : 'The Spire claims another spark. Refine your sequence, purge dead weight, and ascend again.'
-          }
+    <section class="sts-title-world">
+      <div class="sts-title-bg" style="background-image:radial-gradient(circle at center, rgba(16,12,24,0.35), rgba(8,6,14,0.88)), url('${bg}')"></div>
+      <div class="sts-title-sky">
+        <span class="scene-tag">${won ? 'Chronos Sovereign Shattered' : `Fallen · Act ${run.act} Floor ${run.floor}`}</span>
+        <h1 class="sts-logo">${won ? 'VICTORY' : 'EXTINGUISHED'}</h1>
+        <p class="sts-tagline">
+          ${won ? 'Your Ordered Cycle stands unbroken atop the Spire.' : 'Reforge your sequence and climb anew.'}
         </p>
-        <div class="title-actions">
-          <button class="btn-gold btn-xl" data-action="new-run">${iconSvg('sword', 18)} Ascend Again</button>
-          <button class="btn-ornate btn-xl" data-action="back-title">Main Title</button>
-        </div>
       </div>
+      <nav class="sts-title-menu">
+        <button class="sts-menu-item primary" data-action="new-run"><span class="menu-arrow">▸</span> Ascend Again</button>
+        <button class="sts-menu-item" data-action="back-title"><span class="menu-arrow">▸</span> Main Menu</button>
+      </nav>
     </section>
   `;
 }
@@ -653,40 +656,28 @@ function renderDeckModal(run) {
   return `
     <div class="modal-backdrop" data-action="close-deck-backdrop">
       <div class="modal-sheet">
-        <div class="map-top-bar" style="margin-bottom:12px">
+        <div class="deck-modal-head">
           <div>
-            <h2 class="scene-title" style="margin:0">Ordered Cycle Sequence (${run.deck.length} Cards)</h2>
-            <p style="margin:4px 0 0;color:var(--text-muted);font-size:0.86rem">
-              ${locked ? 'Inspection only during combat.' : 'Cards cast top-to-bottom. Drag rows or use ↑ / ↓ to craft exact combos.'}
-            </p>
+            <h2>Master Cycle Sequence (${run.deck.length} Cards)</h2>
+            <p>${locked ? 'Inspection only during combat.' : 'Cards auto-cast from #1 onward. Drag cards or use ← / → to tune combos.'}</p>
           </div>
           <button class="btn-gold" data-action="close-deck">Done</button>
         </div>
 
-        <div class="deck-list">
+        <div class="master-deck-grid">
           ${run.deck
             .map((card, idx) => {
-              const comp = compileCard(card);
               return `
-                <div class="deck-row" draggable="${!locked}" data-deck-idx="${idx}">
-                  <span class="deck-idx">${idx + 1}</span>
-                  <img src="${comp.art}" alt="" class="deck-thumb" />
-                  <div class="deck-row-info">
-                    <div class="deck-row-title">
-                      <span class="deck-cost-pill">${comp.cost}</span>
-                      <strong class="${comp.upgraded ? 'upgraded' : ''}">${escapeHtml(comp.name)}</strong>
-                      ${comp.enchantObj ? `<span class="card-enchant-tag">${escapeHtml(comp.enchantObj.name)}</span>` : ''}
-                    </div>
-                    <div class="deck-row-desc">${escapeHtml(describeCard(comp))}</div>
-                  </div>
-                  ${
-                    !locked
-                      ? `<div class="deck-row-actions">
-                          <button class="btn-ornate" ${idx === 0 ? 'disabled' : ''} data-action="move-card-up" data-idx="${idx}" title="Move Earlier">↑</button>
-                          <button class="btn-ornate" ${idx === run.deck.length - 1 ? 'disabled' : ''} data-action="move-card-down" data-idx="${idx}" title="Move Later">↓</button>
+                <div class="master-deck-slot" draggable="${!locked}" data-deck-idx="${idx}">
+                  <span class="seq-badge">#${idx + 1}</span>
+                  ${renderCardHtml(card, {
+                    footerHtml: !locked
+                      ? `<div class="deck-slot-arrows">
+                          <button class="topbar-btn" ${idx === 0 ? 'disabled' : ''} data-action="move-card-up" data-idx="${idx}" title="Earlier">←</button>
+                          <button class="topbar-btn" ${idx === run.deck.length - 1 ? 'disabled' : ''} data-action="move-card-down" data-idx="${idx}" title="Later">→</button>
                         </div>`
-                      : ''
-                  }
+                      : '',
+                  })}
                 </div>
               `;
             })

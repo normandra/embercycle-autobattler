@@ -18,6 +18,14 @@ const ENCHANT_ICON = Object.freeze({
   vampiric: 'heart',
 });
 
+function formatCardRulesHtml(rawText) {
+  return escapeHtml(rawText)
+    .replace(/\b(\d+\s+Burn|\d+×\d+|\d+\s+damage|Burn)\b/gi, '<span class="kw-fire">$1</span>')
+    .replace(/\b(\d+\s+Block|Block)\b/gi, '<span class="kw-block">$1</span>')
+    .replace(/\b(\d+\s+Vulnerable|\d+\s+Weak|Vulnerable|Weak)\b/gi, '<span class="kw-debuff">$1</span>')
+    .replace(/\b(\+?\d+\s+Strength|\+?\d+\s+Energy|\+?\d+%\s+Overclock|\d+\s+Thorns|Sly|Exhaust|Echo|echoes)\b/gi, '<span class="kw-gold">$1</span>');
+}
+
 export function renderCardHtml(cardInstance, options = {}) {
   const {
     heroState = null,
@@ -39,7 +47,7 @@ export function renderCardHtml(cardInstance, options = {}) {
   const castClass = isCasting ? 'is-casting' : '';
 
   const enchantTag = compiled.enchantObj
-    ? `<span class="card-enchant-tag">${iconSvg(ENCHANT_ICON[compiled.enchantObj.id] || 'echo', 12)} ${escapeHtml(compiled.enchantObj.name)}</span>`
+    ? `<span class="card-enchant-tag">${iconSvg(ENCHANT_ICON[compiled.enchantObj.id] || 'echo', 11)} ${escapeHtml(compiled.enchantObj.name)}</span>`
     : '';
 
   const statusText = status === 'sly_played'
@@ -52,19 +60,18 @@ export function renderCardHtml(cardInstance, options = {}) {
 
   return `
     <div class="game-card arch-${compiled.archetype} rarity-${compiled.rarity} ${stateClass} ${castClass} ${extraClass}" ${fanStyle ? `style="${fanStyle}"` : ''} ${attrs}>
+      <span class="card-cost-gem" title="Energy Cost">${compiled.cost}</span>
       <div class="card-frame-inner">
         <div class="card-header-bar">
-          <span class="card-cost" title="Energy Cost">${compiled.cost}</span>
           <span class="card-name ${compiled.upgraded ? 'upgraded' : ''}">${escapeHtml(compiled.name)}</span>
-          <span class="card-type-gem">${escapeHtml(compiled.type)}</span>
         </div>
         <div class="card-art-wrap">
           <img class="card-art" src="${compiled.art}" alt="${escapeHtml(compiled.baseName)}" loading="lazy" />
-          <span class="card-rarity-ribbon ${compiled.rarity}">${compiled.rarity}</span>
+          <span class="card-type-plate">${escapeHtml(compiled.type)}</span>
         </div>
         <div class="card-body">
           ${enchantTag}
-          <div class="card-desc">${escapeHtml(desc)}</div>
+          <div class="card-desc">${formatCardRulesHtml(desc)}</div>
           ${statusText ? `<div class="card-status-chip">${statusText}</div>` : ''}
           ${footerHtml}
         </div>
