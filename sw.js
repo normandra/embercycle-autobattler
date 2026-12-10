@@ -1,4 +1,4 @@
-const CACHE_NAME = 'embercycle-v7';
+const CACHE_NAME = 'embercycle-v9';
 
 const PRECACHE_URLS = [
   './',

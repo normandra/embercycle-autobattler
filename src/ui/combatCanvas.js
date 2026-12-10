@@ -533,18 +533,18 @@ export class CombatCanvas {
       ctx.restore();
     }
 
-    this._drawUnitBar(ctx, hx, hy + spriteSize * 0.49, Math.max(isNarrow ? 88 : 118, spriteSize * 0.85), {
+    this._drawUnitBar(ctx, hx, hy + spriteSize * 0.49, Math.max(isNarrow ? 88 : 124, spriteSize * 0.85), {
       name: hero.name,
       hp: hero.hp,
       maxHp: hero.maxHp,
       block: hero.block,
       isHero: true,
       statuses: [
-        hero.strength > 0 ? `+${hero.strength} STR` : null,
-        hero.thorns > 0 ? `${hero.thorns} THORN` : null,
-        hero.echoNext > 0 ? `ECHO x${hero.echoNext}` : null,
-        hero.weak > 0 ? `WEAK ${hero.weak}` : null,
-        hero.vulnerable > 0 ? `VULN ${hero.vulnerable}` : null,
+        hero.strength > 0 ? { kind: 'str', label: `+${hero.strength}` } : null,
+        hero.thorns > 0 ? { kind: 'thorn', label: `${hero.thorns}` } : null,
+        hero.echoNext > 0 ? { kind: 'echo', label: `×${hero.echoNext}` } : null,
+        hero.weak > 0 ? { kind: 'weak', label: `${hero.weak}` } : null,
+        hero.vulnerable > 0 ? { kind: 'vuln', label: `${hero.vulnerable}` } : null,
       ].filter(Boolean),
     });
 
@@ -604,7 +604,7 @@ export class CombatCanvas {
       const bob = Math.sin(timeSec * 3.2 + idx) * 3;
       this._drawStsIntent(ctx, ex, ey - eSize * 0.55 + bob, intent);
 
-      this._drawUnitBar(ctx, ex, ey + eSize * 0.49, Math.max(isNarrow ? 86 : 118, eSize * 0.85), {
+      this._drawUnitBar(ctx, ex, ey + eSize * 0.49, Math.max(isNarrow ? 86 : 124, eSize * 0.85), {
         name: e.name,
         hp: e.hp,
         maxHp: e.maxHp,
@@ -612,11 +612,11 @@ export class CombatCanvas {
         isHero: false,
         focused,
         statuses: [
-          e.burn > 0 ? `${e.burn} BURN` : null,
-          e.strength > 0 ? `+${e.strength} STR` : null,
-          e.thorns > 0 ? `${e.thorns} THORN` : null,
-          e.vulnerable > 0 ? `VULN ${e.vulnerable}` : null,
-          e.weak > 0 ? `WEAK ${e.weak}` : null,
+          e.burn > 0 ? { kind: 'burn', label: `${e.burn}` } : null,
+          e.strength > 0 ? { kind: 'str', label: `+${e.strength}` } : null,
+          e.thorns > 0 ? { kind: 'thorn', label: `${e.thorns}` } : null,
+          e.vulnerable > 0 ? { kind: 'vuln', label: `${e.vulnerable}` } : null,
+          e.weak > 0 ? { kind: 'weak', label: `${e.weak}` } : null,
         ].filter(Boolean),
       });
     });
@@ -723,35 +723,103 @@ export class CombatCanvas {
     ctx.strokeText(info.name, cx, topY - 7);
     ctx.fillText(info.name, cx, topY - 7);
 
-    ctx.fillStyle = 'rgba(12, 9, 20, 0.92)';
-    ctx.strokeStyle = info.block > 0 ? '#67beff' : 'rgba(245, 185, 66, 0.52)';
-    ctx.lineWidth = 1.6;
+    // Sculpted wrought-iron track
+    ctx.fillStyle = 'rgba(10, 7, 16, 0.94)';
+    ctx.strokeStyle = info.block > 0 ? '#69c2ff' : 'rgba(218, 172, 86, 0.65)';
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.roundRect(x, topY, barW, barH, 7.5);
+    ctx.roundRect(x, topY, barW, barH, 4);
     ctx.fill();
     ctx.stroke();
 
+    // Glossy crimson/emerald HP fill with top specular sheen
     if (pct > 0) {
-      ctx.fillStyle = info.isHero ? '#34b474' : '#d63b4f';
+      const fillW = Math.max(4, (barW - 3) * pct);
+      const grad = ctx.createLinearGradient(0, topY, 0, topY + barH);
+      if (info.isHero) {
+        grad.addColorStop(0, '#55e099');
+        grad.addColorStop(0.5, '#2b9c63');
+        grad.addColorStop(1, '#1a6b42');
+      } else {
+        grad.addColorStop(0, '#f25c6e');
+        grad.addColorStop(0.5, '#c42b3f');
+        grad.addColorStop(1, '#7a1524');
+      }
+      ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.roundRect(x + 1.5, topY + 1.5, Math.max(4, (barW - 3) * pct), barH - 3, 6);
+      ctx.roundRect(x + 1.5, topY + 1.5, fillW, barH - 3, 3);
       ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.fillRect(x + 2, topY + 2, fillW - 1, 3);
     }
 
-    const hpStr = info.block > 0 ? `${info.hp}/${info.maxHp}  [${info.block}]` : `${info.hp}/${info.maxHp}`;
-    ctx.font = '800 11px system-ui, sans-serif';
-    ctx.fillStyle = '#ffffff';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(hpStr, cx, topY + barH * 0.5 + 0.5);
+    // Protruding Blue-Steel Shield Crest on left when Block > 0
+    if (info.block > 0) {
+      const sx = x - 3;
+      const sy = topY + barH * 0.5;
+      ctx.save();
+      ctx.fillStyle = '#3896e0';
+      ctx.strokeStyle = '#d4f0ff';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 11);
+      ctx.lineTo(sx + 10, sy - 7);
+      ctx.lineTo(sx + 8, sy + 5);
+      ctx.lineTo(sx, sy + 11);
+      ctx.lineTo(sx - 8, sy + 5);
+      ctx.lineTo(sx - 10, sy - 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
+      ctx.font = '900 10px system-ui, sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(info.block), sx, sy + 0.5);
+      ctx.restore();
+    }
+
+    ctx.font = '800 10.5px system-ui, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${info.hp}/${info.maxHp}`, cx, topY + barH * 0.5 + 0.5);
+
+    // Distinct colored status medallions below bar
     if (info.statuses && info.statuses.length > 0) {
-      ctx.font = '800 10.5px system-ui, sans-serif';
-      ctx.strokeStyle = '#08060e';
-      ctx.lineWidth = 3;
-      const st = info.statuses.slice(0, 3).join(' · ');
-      ctx.strokeText(st, cx, topY + barH + 12);
-      ctx.fillStyle = '#ffd58a';
-      ctx.fillText(st, cx, topY + barH + 12);
+      const colors = {
+        burn: { bg: 'rgba(120, 42, 12, 0.9)', bd: '#ff8a3d', tx: '#ffd2a6', tag: 'BRN' },
+        str: { bg: 'rgba(104, 72, 14, 0.9)', bd: '#f5ba45', tx: '#ffe9a6', tag: 'STR' },
+        thorn: { bg: 'rgba(24, 82, 54, 0.9)', bd: '#4fd18b', tx: '#c2f7da', tag: 'THN' },
+        vuln: { bg: 'rgba(116, 20, 42, 0.9)', bd: '#ff667e', tx: '#ffc4ce', tag: 'VLN' },
+        weak: { bg: 'rgba(92, 68, 22, 0.9)', bd: '#e8b34a', tx: '#ffebc2', tag: 'WEK' },
+        echo: { bg: 'rgba(20, 78, 86, 0.9)', bd: '#3ee2c8', tx: '#c2fff5', tag: 'ECH' },
+      };
+      const items = info.statuses.slice(0, 4);
+      const pillW = 36;
+      const gap = 4;
+      const totalW = items.length * pillW + (items.length - 1) * gap;
+      let px = cx - totalW * 0.5;
+      const py = topY + barH + 5;
+      for (const st of items) {
+        const pal = colors[st.kind] || colors.str;
+        ctx.fillStyle = pal.bg;
+        ctx.strokeStyle = pal.bd;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.roundRect(px, py, pillW, 14, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '800 8.5px system-ui, sans-serif';
+        ctx.fillStyle = pal.tx;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${pal.tag} ${st.label}`, px + pillW * 0.5, py + 7.5);
+        px += pillW + gap;
+      }
     }
     ctx.restore();
   }

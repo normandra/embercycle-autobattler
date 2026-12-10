@@ -35,6 +35,9 @@ export function renderCardHtml(cardInstance, options = {}) {
     extraClass = '',
     attrs = '',
     fanStyle = '',
+    clickableAction = '',
+    clickableId = '',
+    disabled = false,
   } = options;
   const compiled = compileCard(cardInstance, heroState);
   const desc = describeCard(compiled);
@@ -45,6 +48,8 @@ export function renderCardHtml(cardInstance, options = {}) {
       ? 'is-skipped'
       : '';
   const castClass = isCasting ? 'is-casting' : '';
+  const clickClass = clickableAction ? 'is-clickable-card' : '';
+  const disClass = disabled ? 'is-disabled-card' : '';
 
   const enchantTag = compiled.enchantObj
     ? `<span class="card-enchant-tag">${iconSvg(ENCHANT_ICON[compiled.enchantObj.id] || 'echo', 11)} ${escapeHtml(compiled.enchantObj.name)}</span>`
@@ -58,16 +63,21 @@ export function renderCardHtml(cardInstance, options = {}) {
         ? (compiled.sly ? 'Sly Queued' : 'Skipped')
         : '';
 
+  const tag = clickableAction ? 'button' : 'div';
+  const actionAttrs = clickableAction
+    ? `type="button" data-action="${clickableAction}" data-id="${escapeHtml(clickableId)}" ${disabled ? 'disabled' : ''}`
+    : '';
+
   return `
-    <div class="game-card arch-${compiled.archetype} rarity-${compiled.rarity} ${stateClass} ${castClass} ${extraClass}" ${fanStyle ? `style="${fanStyle}"` : ''} ${attrs}>
+    <${tag} class="game-card arch-${compiled.archetype} rarity-${compiled.rarity} ${stateClass} ${castClass} ${clickClass} ${disClass} ${extraClass}" ${fanStyle ? `style="${fanStyle}"` : ''} ${actionAttrs} ${attrs}>
       <span class="card-cost-gem" title="Energy Cost">${compiled.cost}</span>
+      <div class="card-title-ribbon">
+        <span class="card-name ${compiled.upgraded ? 'upgraded' : ''}">${escapeHtml(compiled.name)}</span>
+      </div>
       <div class="card-frame-inner">
-        <div class="card-header-bar">
-          <span class="card-name ${compiled.upgraded ? 'upgraded' : ''}">${escapeHtml(compiled.name)}</span>
-        </div>
         <div class="card-art-wrap">
           <img class="card-art" src="${compiled.art}" alt="${escapeHtml(compiled.baseName)}" loading="lazy" />
-          <span class="card-type-plate">${escapeHtml(compiled.type)}</span>
+          <span class="card-type-jewel">${escapeHtml(compiled.type)}</span>
         </div>
         <div class="card-body">
           ${enchantTag}
@@ -76,6 +86,6 @@ export function renderCardHtml(cardInstance, options = {}) {
           ${footerHtml}
         </div>
       </div>
-    </div>
+    </${tag}>
   `;
 }
